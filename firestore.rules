@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Prices: anyone can read, only the owner can change.
+    // Replace the email below with the client's login email.
+    match /services/{id} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == "CLIENT_EMAIL@example.com";
+    }
+
+    // Visit counter: only the owner can read it. Visitors may only add +1.
+    match /stats/visits {
+      allow read: if request.auth != null
+                  && request.auth.token.email == "CLIENT_EMAIL@example.com";
+      allow update: if request.resource.data.total == resource.data.total + 1
+                    && (request.resource.data.unique == resource.data.unique
+                        || request.resource.data.unique == resource.data.unique + 1);
+      allow create: if request.auth != null
+                    && request.auth.token.email == "CLIENT_EMAIL@example.com";
+    }
+  }
+}

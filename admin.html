@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --blush:#f4dcd6; --gold:#b8935a; --ink:#2b2220; --cream:#fbf6f3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Poppins,sans-serif; background:var(--cream); color:var(--ink); }
+  .wrap { max-width:720px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-weight:600; font-size:1.4rem; margin:0 0 4px; }
+  .card { background:#fff; border-radius:14px; padding:20px; margin-top:18px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  input { font:inherit; padding:10px 12px; border:1px solid #e3d6d0; border-radius:8px; width:100%; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:8px; padding:10px 16px; background:var(--gold); color:#fff; font-weight:500; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid #e3d6d0; }
+  button.danger { background:#c0564b; }
+  .row { display:grid; grid-template-columns:1fr 120px auto auto; gap:8px; margin-bottom:10px; align-items:center; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .stat { background:var(--blush); border-radius:12px; padding:16px; text-align:center; }
+  .stat b { display:block; font-size:2rem; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  #msg { margin-top:10px; font-size:.9rem; min-height:1.2em; }
+  .hidden { display:none; }
+  @media (max-width:560px){ .row { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <div id="login" class="card">
+    <h1>Admin login</h1>
+    <p>Sign in to manage prices.</p>
+    <p><input id="email" type="email" placeholder="Email" autocomplete="username"></p>
+    <p><input id="password" type="password" placeholder="Password" autocomplete="current-password"></p>
+    <button id="loginBtn">Sign in</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dash" class="hidden">
+    <div class="top">
+      <h1>Dashboard</h1>
+      <button class="ghost" id="logoutBtn">Sign out</button>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><b id="statUnique">–</b>Unique visitors</div>
+        <div class="stat"><b id="statTotal">–</b>Total page views</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h1>Prices (KES)</h1>
+      <div id="services"></div>
+      <button class="ghost" id="addBtn">+ Add service</button>
+      <button id="saveBtn">Save changes</button>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, getDoc, orderBy, query, doc, setDoc, deleteDoc, addDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+$("loginBtn").onclick = async () => {
+  $("loginMsg").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch (e) { $("loginMsg").textContent = "Wrong email or password."; }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  $("login").classList.toggle("hidden", !!user);
+  $("dash").classList.toggle("hidden", !user);
+  if (user) { loadStats(); loadServices(); }
+});
+
+async function loadStats() {
+  try {
+    const s = await getDoc(doc(db, "stats", "visits"));
+    const d = s.exists() ? s.data() : {};
+    $("statUnique").textContent = (d.unique || 0).toLocaleString();
+    $("statTotal").textContent = (d.total || 0).toLocaleString();
+  } catch (e) { $("statUnique").textContent = $("statTotal").textContent = "!"; }
+}
+
+// Each row: {id (or null if new), name, price}
+let rows = [];
+let removed = [];
+
+async function loadServices() {
+  const snap = await getDocs(query(collection(db, "services"), orderBy("order")));
+  rows = []; removed = [];
+  snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+  render();
+}
+
+function render() {
+  const box = $("services");
+  box.innerHTML = "";
+  rows.forEach((r, i) => {
+    const el = document.createElement("div");
+    el.className = "row";
+    const name = document.createElement("input");
+    name.value = r.name || ""; name.placeholder = "Service name";
+    name.oninput = () => r.name = name.value;
+    const price = document.createElement("input");
+    price.type = "number"; price.min = "0"; price.value = r.price ?? ""; price.placeholder = "Price";
+    price.oninput = () => r.price = Number(price.value);
+    const up = document.createElement("button");
+    up.className = "ghost"; up.textContent = "↑"; up.disabled = i === 0;
+    up.onclick = () => { [rows[i-1], rows[i]] = [rows[i], rows[i-1]]; render(); };
+    const del = document.createElement("button");
+    del.className = "danger"; del.textContent = "✕";
+    del.onclick = () => { if (r.id) removed.push(r.id); rows.splice(i, 1); render(); };
+    el.append(name, price, up, del);
+    box.appendChild(el);
+  });
+}
+
+$("addBtn").onclick = () => { rows.push({ id: null, name: "", price: 0 }); render(); };
+
+$("saveBtn").onclick = async () => {
+  $("msg").textContent = "Saving…";
+  try {
+    for (const id of removed) await deleteDoc(doc(db, "services", id));
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const data = { name: (r.name || "").trim(), price: Number(r.price) || 0, order: i };
+      if (!data.name) continue;
+      if (r.id) await setDoc(doc(db, "services", r.id), data);
+      else r.id = (await addDoc(collection(db, "services"), data)).id;
+    }
+    removed = [];
+    $("msg").textContent = "Saved. Your website now shows the new prices.";
+  } catch (e) {
+    $("msg").textContent = "Could not save. Check you are signed in with the admin email.";
+  }
+};
+</script>
+</body>
+</html>
