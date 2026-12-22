@@ -13,10 +13,10 @@
 </head>
 <body>
 
-  <header class="site- header">
+  <header class="site-header">
     <div class="container header-inner">
       <a href="#home" class="logo" aria-label="Home">
-        <!-- Replace with your logo: <img src="logo.png" alt="Your Studio Name"> -->
+        
         <span class="logo-mark">BB</span>
       </a>
       <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
@@ -34,7 +34,7 @@
     </div>
   </header>
 https://blissfull-salon.web.app/
-  <!-- HOME -->
+
   <main id="home" class="hero">
     <div class="hero-photo" role="img" aria-label="Hero photo"></div>
 
@@ -276,8 +276,7 @@ https://blissfull-salon.web.app/
       </form>
     </div>
   </section>
-
-  <!-- CANCEL -->
+  
   <section id="cancel" class="section alt">
     <div class="container narrow">
       <p class="eyebrow">We understand</p>
@@ -309,7 +308,6 @@ https://blissfull-salon.web.app/
     </div>
   </section>
 
-  <!-- REVIEWS -->
   <section id="reviews" class="section alt">
     <div class="container">
       <p class="eyebrow">Kind words</p>
@@ -352,12 +350,11 @@ https://blissfull-salon.web.app/
   </footer>
 
   <script>
-    // ---- Replace with your WhatsApp number (country code, no + or spaces) ----
+    
     const WHATSAPP = "+254714518799";
 
     const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-
-    // Forms open a pre-filled WhatsApp message
+    
     document.querySelectorAll("form[data-wa]").forEach(form => {
       form.addEventListener("submit", e => {
         e.preventDefault();
@@ -367,7 +364,7 @@ https://blissfull-salon.web.app/
       });
     });
 
-    // Order / WhatsApp links
+    
     document.querySelectorAll("[data-order]").forEach(link => {
       const item = link.dataset.order;
       link.href = wa(item === "Hi!" ? "Hi!" : `Hi! I'd like to order: ${item}`);
@@ -375,7 +372,6 @@ https://blissfull-salon.web.app/
       link.rel = "noopener";
     });
 
-    // Mobile menu
     const toggle = document.querySelector(".nav-toggle");
     const nav = document.getElementById("nav");
     toggle.addEventListener("click", () => {
@@ -388,8 +384,6 @@ https://blissfull-salon.web.app/
         toggle.setAttribute("aria-expanded", "false");
       })
     );
-
-    // Highlight the nav link for the section on screen
     const links = [...nav.querySelectorAll("a")];
     const sections = links.map(a => document.querySelector(a.getAttribute("href")));
     const setActive = () => {
