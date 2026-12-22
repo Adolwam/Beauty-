@@ -1,5 +1,4 @@
-// Include on your public page with: <script type="module" src="prices.js"></script>
-// Needs an empty <ul id="price-list"></ul> (or any element) where prices should appear.
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, getDocs, orderBy, query, doc, updateDoc, increment }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -7,7 +6,7 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const db = getFirestore(initializeApp(firebaseConfig));
 
-// 1) Show prices
+
 async function loadPrices() {
   const list = document.getElementById("price-list");
   if (!list) return;
@@ -26,8 +25,6 @@ async function loadPrices() {
     list.appendChild(li);
   });
 }
-
-// 2) Count visit (total on every page load, unique once per browser)
 async function countVisit() {
   const ref = doc(db, "stats", "visits");
   const update = { total: increment(1) };
